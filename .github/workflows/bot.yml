@@ -1,0 +1,16 @@
+name: Traffic Bot
+on:
+  schedule:
+    - cron: "*/20 * * * *"
+  workflow_dispatch:
+
+jobs:
+  visit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm init -y && npm i puppeteer puppeteer-extra puppeteer-extra-plugin-stealth
+      - run: node bot.js
