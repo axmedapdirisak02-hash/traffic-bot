@@ -1,0 +1,32 @@
+name: Traffic Bot
+
+on:
+  schedule:
+    - cron: "*/20 * * * *"
+  workflow_dispatch:
+    inputs:
+      rounds:
+        description: "Imisa jeer la booqdo target kasta"
+        default: "1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: traffic-bot
+  cancel-in-progress: false
+
+jobs:
+  visit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - run: node bot.js
+        env:
+          ROUNDS: ${{ github.event.inputs.rounds || '1' }}
+          PROXY_URL: ${{ secrets.PROXY_URL }}
