@@ -14,6 +14,15 @@ const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 const pick = (arr) => arr[rand(0, arr.length - 1)];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+const proxy = process.env.PROXY_URL ? new URL(process.env.PROXY_URL) : null;
+const proxyAuth =
+  proxy && proxy.username
+    ? {
+        username: decodeURIComponent(proxy.username),
+        password: decodeURIComponent(proxy.password),
+      }
+    : null;
+
 const REFERRERS = [
   "https://www.google.com/",
   "https://www.bing.com/",
@@ -54,6 +63,8 @@ async function visit(browser, url, label) {
   const page = await context.newPage();
 
   try {
+    if (proxyAuth) await page.authenticate(proxyAuth);
+
     const ua = pick(UAS);
     const mobile = /Mobile|Android|iPhone/.test(ua);
 
@@ -67,14 +78,11 @@ async function visit(browser, url, label) {
     });
 
     const referer = pick(REFERRERS);
-    if (referer) {
-      await page.setExtraHTTPHeaders({ Referer: referer });
-    }
+    if (referer) await page.setExtraHTTPHeaders({ Referer: referer });
 
     await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 });
     await sleep(rand(1500, 4000));
 
-    // Scroll-ga si dabiici ah
     const steps = rand(3, 7);
     for (let i = 0; i < steps; i++) {
       await page.evaluate(() => {
@@ -86,7 +94,6 @@ async function visit(browser, url, label) {
     await page.evaluate(() => window.scrollTo(0, 0));
     await sleep(rand(1000, 3000));
 
-    // Mararka qaar click link gudaha ah
     if (Math.random() < 0.4) {
       const links = await page.$$eval("a[href]", (as) =>
         as
@@ -117,25 +124,22 @@ async function visit(browser, url, label) {
 (async () => {
   const targets = loadTargets();
   const queue = [];
-  for (let r = 0; r < ROUNDS; r++) {
-    for (const t of targets) queue.push(t);
-  }
+  for (let r = 0; r < ROUNDS; r++) for (const t of targets) queue.push(t);
 
-  console.log(`Targets: ${targets.length} | Rounds: ${ROUNDS} | Visits: ${queue.length}`);
+  console.log(
+    `Targets: ${targets.length} | Rounds: ${ROUNDS} | Visits: ${queue.length} | Proxy: ${proxy ? proxy.hostname : "la'aan"}`
+  );
 
-  const browser = await puppeteer.launch({
-    headless: "new",
-    args: [
-      "--no-sandbox",
-      "--disable-setuid-sandbox",
-      "--disable-dev-shm-usage",
-      "--disable-blink-features=AutomationControlled",
-    ],
-    ...(process.env.PROXY_URL ? { args: [] } : {}),
-    ...(process.env.PROXY_URL
-      ? { args: ["--no-sandbox", `--proxy-server=${process.env.PROXY_URL}`] }
-      : {}),
-  });
+  const args = [
+    "--no-sandbox",
+    "--disable-setuid-sandbox",
+    "--disable-dev-shm-usage",
+    "--disable-blink-features=AutomationControlled",
+    "--proxy-bypass-list=<-loopback>",
+  ];
+  if (proxy) args.push(`--proxy-server=${proxy.protocol}//${proxy.hostname}:${proxy.port}`);
+
+  const browser = await puppeteer.launch({ headless: "new", args });
 
   let i = 0;
   const worker = async (id) => {
