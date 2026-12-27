@@ -25,8 +25,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm install --no-audit --no-fund
-      - run: node bot.js
-        env:
-          ROUNDS: ${{ github.event.inputs.rounds || '1' }}
-          PROXY_URL: ${{ secrets.PROXY_URL }}
+      - run: npm install --no-audit --no-fund puppeteer puppeteer-extra puppeteer-extra-plugin-stealth
